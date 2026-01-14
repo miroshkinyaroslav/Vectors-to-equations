@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ранг системы векторов и СЛАУ подпространства</title>
+
+    <!-- KaTeX CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <!-- KaTeX JS -->
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --border: #cbd5e1;
+            --text-main: #334155;
+            --text-light: #64748b;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --highlight: #fef3c7;
+            --purple: #8b5cf6;
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+            text-align: center;
+        }
+
+        .subtitle {
+            margin-bottom: 2rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            gap: 2rem;
+        }
+
+        /* --- Panel Styles --- */
+        .panel {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border);
+        }
+
+        .controls-header {
+            display: flex;
+            gap: 1.5rem;
+            align-items: end;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-main);
+        }
+
+        input[type="number"] {
+            padding: 0.6rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            width: 80px;
+            font-size: 1rem;
+        }
+
+        button {
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background-color: white;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background-color: #f8fafc;
+            border-color: var(--text-light);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* --- Matrix Grid System --- */
+        .matrix-wrapper {
+            display: inline-flex;
+            align-items: center;
+            position: relative;
+            padding: 0 10px;
+        }
+
+        .matrix-wrapper::before,
+        .matrix-wrapper::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 12px;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+        }
+
+        .matrix-wrapper::before {
+            left: 0;
+            border-right: none;
+            border-radius: 8px 0 0 8px;
+        }
+
+        .matrix-wrapper::after {
+            right: 0;
+            border-left: none;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .matrix-grid {
+            display: grid;
+            gap: 8px;
+            margin: 5px;
+        }
+
+        .matrix-cell {
+            width: 60px;
+            height: 40px;
+            text-align: center;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+        }
+
+        .matrix-cell.readonly {
+            background-color: #f8fafc;
+            border: none;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .matrix-cell:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        /* --- Workflow Area --- */
+        .workflow-area {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        .step-history {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .step-card {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .step-card.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .step-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .step-desc {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .formula-box {
+            background: var(--highlight);
+            border-left: 4px solid var(--warning);
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            overflow-x: auto;
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 2px solid var(--success);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .result-box h3 {
+            margin: 0 0 1rem 0;
+            color: var(--success);
+        }
+
+        .result-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--success);
+            margin: 1rem 0;
+        }
+
+        .basis-box {
+            background: linear-gradient(135deg, #faf5ff 0%, #ede9fe 100%);
+            border: 2px solid var(--purple);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .basis-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--purple);
+            margin-bottom: 1rem;
+        }
+
+        .slau-box {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .slau-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+
+        .info-box {
+            background: #f8fafc;
+            border-left: 4px solid var(--accent);
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+        }
+
+        /* --- Control Buttons --- */
+        .control-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .example-buttons {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .btn-example {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+            background-color: #f1f5f9;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-example:hover {
+            background-color: #e2e8f0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Ранг системы векторов и СЛАУ подпространства</h1>
+    <p class="subtitle">Нахождение размерности линейной оболочки и построение системы уравнений</p>
+
+    <div class="app-container">
+        <!-- Input Panel -->
+        <div id="inputPanel" class="panel">
+            <h2>📝 Ввод векторов</h2>
+
+            <div class="controls-header">
+                <div class="input-group">
+                    <label>Количество векторов:</label>
+                    <input type="number" id="vectorsCount" min="2" max="10" value="4">
+                </div>
+                <div class="input-group">
+                    <label>Размерность векторов:</label>
+                    <input type="number" id="dimensionCount" min="2" max="10" value="4">
+                </div>
+                <button class="btn-secondary" onclick="app.generateInputGrid()">Обновить поля</button>
+            </div>
+
+            <div style="margin: 1.5rem 0;">
+                <div id="initialInputContainer"></div>
+            </div>
+
+            <div class="control-buttons">
+                <button class="btn-primary" onclick="app.startSolver()">🚀 Найти ранг и построить СЛАУ</button>
+            </div>
+
+            <div class="example-buttons">
+                <strong>Примеры:</strong>
+                <button class="btn-example" onclick="app.loadExample1()">Пример 1 (из задачи)</button>
+                <button class="btn-example" onclick="app.loadExample2()">Пример 2</button>
+                <button class="btn-example" onclick="app.loadExample3()">Пример 3</button>
+            </div>
+        </div>
+
+        <!-- Workflow Panel -->
+        <div id="workflowContainer" class="workflow-area" style="display: none;">
+            <div class="panel">
+                <h2>📊 Решение</h2>
+                <div class="control-buttons">
+                    <button id="btnNext" class="btn-primary" onclick="app.showNextStep()">Показать следующий
+                        шаг</button>
+                    <button id="btnAll" class="btn-secondary" onclick="app.showAllSteps()">Показать все шаги</button>
+                    <button class="btn-secondary" onclick="app.reset()">🔄 Новая задача</button>
+                </div>
+
+                <div id="historyList" class="step-history" style="margin-top: 2rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ====== Fraction Class (for exact arithmetic) ======
+        class Fraction {
+            constructor(num, den = 1) {
+                if (den === 0) throw new Error("Знаменатель не может быть нулем");
+                const g = this.gcd(Math.abs(num), Math.abs(den));
+                this.num = num / g;
+                this.den = den / g;
+                if (this.den < 0) {
+                    this.num = -this.num;
+                    this.den = -this.den;
+                }
+            }
+
+            gcd(a, b) {
+                return b === 0 ? a : this.gcd(b, a % b);
+            }
+
+            add(other) {
+                return new Fraction(this.num * other.den + other.num * this.den, this.den * other.den);
+            }
+
+            subtract(other) {
+                return new Fraction(this.num * other.den - other.num * this.den, this.den * other.den);
+            }
+
+            multiply(other) {
+                return new Fraction(this.num * other.num, this.den * other.den);
+            }
+
+            divide(other) {
+                if (other.num === 0) throw new Error("Деление на ноль");
+                return new Fraction(this.num * other.den, this.den * other.num);
+            }
+
+            negate() {
+                return new Fraction(-this.num, this.den);
+            }
+
+            equals(other) {
+                return this.num === other.num && this.den === other.den;
+            }
+
+            isZero() {
+                return this.num === 0;
+            }
+
+            toString() {
+                if (this.den === 1) return this.num.toString();
+                return `${this.num}/${this.den}`;
+            }
+
+            toLatex() {
+                if (this.den === 1) return this.num.toString();
+                if (this.num < 0) return `-\\frac{${-this.num}}{${this.den}}`;
+                return `\\frac{${this.num}}{${this.den}}`;
+            }
+
+            static fromString(str) {
+                str = str.trim();
+                if (str.includes('/')) {
+                    const [n, d] = str.split('/').map(x => parseInt(x.trim()));
+                    return new Fraction(n, d);
+                }
+                return new Fraction(parseInt(str), 1);
+            }
+        }
+
+        // ====== Vector Span Solver ======
+        class VectorSpanSolver {
+            constructor(vectorsCount, dimension, rawData) {
+                this.vectorsCount = vectorsCount;
+                this.dimension = dimension;
+                this.steps = [];
+
+                // Parse input data
+                this.matrix = [];
+                for (let i = 0; i < vectorsCount; i++) {
+                    this.matrix[i] = [];
+                    for (let j = 0; j < dimension; j++) {
+                        this.matrix[i][j] = Fraction.fromString(rawData[i][j]);
+                    }
+                }
+
+                this.rank = 0;
+                this.basisVectors = [];
+                this.slauEquations = []; // Stores arrays of coefficients
+            }
+
+            calculate() {
+                // Step 0: Initial matrix
+                this.addStep(
+                    "Исходная система векторов",
+                    "Составляем матрицу из векторов-строк",
+                    this.copyMatrix(this.matrix),
+                    this.getVectorsLatex()
+                );
+
+                // Gaussian elimination
+                this.gaussianElimination();
+
+                // Find rank first
+                this.calculateRank();
+
+                // Build SLAU (Solving the homogeneous system where matrix rows are the vectors)
+                this.buildSLAU();
+
+                // Now add the final step with all information
+                this.addFinalStep();
+            }
+
+            calculateRank() {
+                this.rank = 0;
+                this.basisVectors = [];
+
+                for (let i = 0; i < this.vectorsCount; i++) {
+                    let isZero = true;
+                    for (let j = 0; j < this.dimension; j++) {
+                        if (!this.matrix[i][j].isZero()) {
+                            isZero = false;
+                            break;
+                        }
+                    }
+                    if (!isZero) {
+                        this.rank++;
+                        this.basisVectors.push(i);
+                    }
+                }
+            }
+
+            addFinalStep() {
+                let basisLatex = '';
+                if (this.basisVectors.length > 0) {
+                    const vectors = this.basisVectors.map(idx => {
+                        const vec = this.matrix[idx].map(f => f.toLatex()).join(', ');
+                        return `\\vec{v}_${idx + 1} = (${vec})`;
+                    });
+                    basisLatex = vectors.join(', \\quad ');
+                }
+
+                this.addStep(
+                    "Результат: ступенчатая матрица",
+                    `Получена ступенчатая матрица. Количество ненулевых строк определяет ранг системы векторов.`,
+                    this.copyMatrix(this.matrix),
+                    null,
+                    true,
+                    basisLatex
+                );
+            }
+
+            gaussianElimination() {
+                const m = this.copyMatrix(this.matrix);
+                let currentRow = 0;
+
+                for (let col = 0; col < this.dimension && currentRow < this.vectorsCount; col++) {
+                    // Find pivot
+                    let pivotRow = -1;
+                    for (let row = currentRow; row < this.vectorsCount; row++) {
+                        if (!m[row][col].isZero()) {
+                            pivotRow = row;
+                            break;
+                        }
+                    }
+
+                    if (pivotRow === -1) continue;
+
+                    // Swap rows
+                    if (pivotRow !== currentRow) {
+                        [m[currentRow], m[pivotRow]] = [m[pivotRow], m[currentRow]];
+                        this.addStep(
+                            `Перестановка строк ${currentRow + 1} ↔ ${pivotRow + 1}`,
+                            `Переставляем строки для получения ненулевого элемента в позиции (${currentRow + 1}, ${col + 1})`,
+                            this.copyMatrix(m)
+                        );
+                    }
+
+                    // Eliminate below
+                    const pivot = m[currentRow][col];
+                    let hasElimination = false;
+
+                    for (let row = currentRow + 1; row < this.vectorsCount; row++) {
+                        if (!m[row][col].isZero()) {
+                            hasElimination = true;
+                            const factor = m[row][col].divide(pivot);
+                            for (let c = 0; c < this.dimension; c++) {
+                                m[row][c] = m[row][c].subtract(m[currentRow][c].multiply(factor));
+                            }
+                        }
+                    }
+
+                    if (hasElimination) {
+                        this.addStep(
+                            `Обнуление столбца ${col + 1}`,
+                            `Вычитаем строку ${currentRow + 1} из нижележащих строк для обнуления элементов в столбце ${col + 1}`,
+                            this.copyMatrix(m)
+                        );
+                    }
+
+                    currentRow++;
+                }
+
+                this.matrix = m;
+            }
+
+            buildSLAU() {
+                // Если ранг равен размерности пространства, то оболочка = R^n, уравнений нет (0=0)
+                if (this.rank === this.dimension) {
+                    this.slauEquations = [];
+                    return;
+                }
+
+                // Если ранг 0 (все векторы нулевые), то уравнений n штук: x1=0, x2=0...
+                if (this.rank === 0) {
+                    this.slauEquations = [];
+                    for (let i = 0; i < this.dimension; i++) {
+                        let eq = new Array(this.dimension).fill(new Fraction(0));
+                        eq[i] = new Fraction(1);
+                        this.slauEquations.push(eq);
+                    }
+                    return;
+                }
+
+                // ИНАЧЕ: Мы ищем коэффициенты уравнений.
+                // Уравнение имеет вид C1*x1 + ... + Cn*xn = 0.
+                // Вектор коэффициентов C = (C1, ..., Cn) должен быть ортогонален ВСЕМ базисным векторам.
+                // То есть мы решаем систему M * C^T = 0, где M - наша матрица базисных векторов (this.matrix).
+
+                // Наша матрица this.matrix уже ступенчатая по строкам.
+                // Но мы ищем решение относительно "переменных" C1...Cn.
+                // В матрице this.matrix столбцы соответствуют C1...Cn.
+
+                this.slauEquations = this.solveHomogeneousSystem(this.matrix, this.rank, this.dimension);
+            }
+
+            solveHomogeneousSystem(matrix, rank, dimension) {
+                // 1. Определяем главные (базисные) и свободные переменные (столбцы).
+                // Главные столбцы - те, где стоят ведущие элементы строк.
+
+                const pivotCols = [];
+                const pivotRows = []; // mapping pivotCol -> rowIndex
+
+                for (let i = 0; i < rank; i++) {
+                    for (let j = 0; j < dimension; j++) {
+                        if (!matrix[i][j].isZero()) {
+                            pivotCols.push(j);
+                            pivotRows.push(i);
+                            break;
+                        }
+                    }
+                }
+
+                const freeCols = [];
+                for (let j = 0; j < dimension; j++) {
+                    if (!pivotCols.includes(j)) {
+                        freeCols.push(j);
+                    }
+                }
+
+                // 2. Строим ФСР. Каждая свободная переменная дает одно решение (одно уравнение в итоговой СЛАУ).
+                const solutions = [];
+
+                for (let freeColIdx of freeCols) {
+                    // Создаем вектор решения (коэффициентов уравнения)
+                    const sol = new Array(dimension).fill(new Fraction(0));
+
+                    // Полагаем текущую свободную переменную = 1
+                    sol[freeColIdx] = new Fraction(1);
+
+                    // Остальные свободные = 0 (уже заполнено нулями)
+
+                    // Выражаем главные переменные через свободные (обратный ход)
+                    // Идем снизу вверх по уравнениям (строкам матрицы)
+                    for (let i = rank - 1; i >= 0; i--) {
+                        const rowIdx = i; // в матрице базиса строки идут подряд 0..rank-1
+                        const pivotCol = pivotCols[i]; // Столбец, соответствующий главной переменной в этой строке
+
+                        // Уравнение строки: A[row][pivot] * C[pivot] + sum(A[row][k] * C[k]) = 0
+                        // C[pivot] = - ( sum(A[row][k] * C[k]) ) / A[row][pivot]
+
+                        let sum = new Fraction(0);
+
+                        // Суммируем известные члены (те, что правее pivot)
+                        for (let k = pivotCol + 1; k < dimension; k++) {
+                            sum = sum.add(matrix[rowIdx][k].multiply(sol[k]));
+                        }
+
+                        const pivotVal = matrix[rowIdx][pivotCol];
+                        sol[pivotCol] = sum.negate().divide(pivotVal);
+                    }
+
+                    solutions.push(sol);
+                }
+
+                return solutions;
+            }
+
+            getVectorsLatex() {
+                const vectors = [];
+                for (let i = 0; i < this.vectorsCount; i++) {
+                    const vec = this.matrix[i].map(f => f.toLatex()).join('; \\; ');
+                    vectors.push(`\\vec{a}_${i + 1} = (${vec})`);
+                }
+                return '\\begin{aligned}\n' + vectors.join(' \\\\\n') + '\n\\end{aligned}';
+            }
+
+            getSLAULatex() {
+                if (this.rank === this.dimension) {
+                    return '\\begin{aligned}' +
+                        '&\\text{Ранг равен размерности пространства } (r = n = ' + this.dimension + ')\\\\' +
+                        '&\\text{Линейная оболочка совпадает с } \\mathbb{R}^{' + this.dimension + '}\\\\' +
+                        '&\\text{Любой вектор принадлежит подпространству (нет ограничений)}' +
+                        '\\end{aligned}';
+                }
+
+                if (this.rank === 0) {
+                    let eqs = [];
+                    for (let i = 1; i <= this.dimension; i++) eqs.push(`x_{${i}} = 0`);
+                    return `\\begin{cases} ${eqs.join(' \\\\ ')} \\end{cases}`;
+                }
+
+                // Вывод уравнений на основе найденных коэффициентов
+                let latex = '\\begin{cases}\n';
+
+                const equations = this.slauEquations;
+
+                if (equations.length === 0) return "\\text{Ошибка генерации уравнений}";
+
+                for (let i = 0; i < equations.length; i++) {
+                    const coefs = equations[i];
+                    let eqStr = '';
+                    let isFirstTerm = true;
+
+                    for (let j = 0; j < this.dimension; j++) {
+                        const coef = coefs[j];
+                        if (coef.isZero()) continue;
+
+                        let valStr = coef.toLatex();
+                        let sign = '';
+
+                        if (coef.num < 0) {
+                            sign = ' - ';
+                            valStr = coef.negate().toLatex(); // убираем минус для отображения после знака
+                        } else {
+                            sign = isFirstTerm ? '' : ' + ';
+                        }
+
+                        // Убираем единицу, если это коэффициент (но не если это дробь типа 1/2)
+                        if (valStr === '1') valStr = '';
+
+                        eqStr += sign + valStr + 'x_{' + (j + 1) + '}';
+                        isFirstTerm = false;
+                    }
+
+                    if (eqStr === '') eqStr = '0'; // на всякий случай
+                    eqStr += ' = 0';
+                    latex += eqStr;
+
+                    if (i < equations.length - 1) {
+                        latex += ' \\\\\n';
+                    }
+                }
+
+                latex += '\n\\end{cases}';
+
+                // Добавим пояснение
+                const numEq = this.dimension - this.rank;
+                latex += `\n\n\\text{Количество уравнений: } n - r = ${this.dimension} - ${this.rank} = ${numEq}`;
+
+                return latex;
+            }
+
+            copyMatrix(m) {
+                return m.map(row => row.map(f => new Fraction(f.num, f.den)));
+            }
+
+            addStep(title, desc, matrix, latex = null, isFinal = false, basisLatex = null) {
+                this.steps.push({
+                    title,
+                    desc,
+                    matrix,
+                    latex,
+                    isFinal,
+                    basisLatex,
+                    slauLatex: isFinal ? this.getSLAULatex() : null
+                });
+            }
+        }
+
+        // ====== Application Logic ======
+        const app = {
+            mainSolver: null,
+            currentStepIndex: 0,
+
+            init: function () {
+                this.generateInputGrid();
+
+                document.addEventListener('DOMContentLoaded', () => {
+                    if (typeof renderMathInElement !== 'undefined') {
+                        this.renderAllMath();
+                    }
+                });
+
+                setTimeout(() => this.renderAllMath(), 500);
+            },
+
+            renderAllMath: function () {
+                if (typeof renderMathInElement !== 'undefined') {
+                    renderMathInElement(document.body, {
+                        delimiters: [
+                            { left: "$$", right: "$$", display: true },
+                            { left: "$", right: "$", display: false }
+                        ],
+                        throwOnError: false
+                    });
+                }
+            },
+
+            generateInputGrid: function () {
+                const vectors = parseInt(document.getElementById('vectorsCount').value);
+                const dimension = parseInt(document.getElementById('dimensionCount').value);
+
+                const container = document.getElementById('initialInputContainer');
+                container.innerHTML = this.createMatrixHTML(vectors, dimension, null, true, true);
+            },
+
+            createMatrixHTML: function (rows, cols, matrixData = null, editable = false, showLabels = false) {
+                let html = '<div class="matrix-wrapper"><div class="matrix-grid" style="grid-template-columns: ';
+
+                if (showLabels) html += '40px '; // for vector labels
+                html += `repeat(${cols}, 60px);">`;
+
+                for (let i = 0; i < rows; i++) {
+                    if (showLabels) {
+                        html += `<div class="matrix-cell readonly">a<sub>${i + 1}</sub></div>`;
+                    }
+
+                    for (let j = 0; j < cols; j++) {
+                        const value = matrixData ? matrixData[i][j].toString() : '';
+                        if (editable) {
+                            html += `<input type="text" class="matrix-cell" data-r="${i}" data-c="${j}" value="${value}">`;
+                        } else {
+                            html += `<div class="matrix-cell readonly">${value}</div>`;
+                        }
+                    }
+                }
+
+                html += '</div></div>';
+                return html;
+            },
+
+            loadExample1: function () {
+                const example = [
+                    [2, -1, 5, 7],
+                    [4, -2, 7, 5],
+                    [2, -1, 1, -5],
+                    [0, 0, 0, 0] // добавил пустышку для примера, если полей больше
+                ];
+
+                document.getElementById('vectorsCount').value = 3;
+                document.getElementById('dimensionCount').value = 4;
+                this.generateInputGrid();
+
+                setTimeout(() => {
+                    const inputs = document.querySelectorAll('#initialInputContainer input');
+                    inputs.forEach(inp => {
+                        const r = parseInt(inp.dataset.r);
+                        const c = parseInt(inp.dataset.c);
+                        if (example[r] && example[r][c] !== undefined) {
+                            inp.value = example[r][c];
+                        }
+                    });
+                }, 100);
+            },
+
+            loadExample2: function () {
+                const example = [
+                    [1, 2, 3],
+                    [2, 4, 6],
+                    [1, 1, 1]
+                ];
+
+                document.getElementById('vectorsCount').value = 3;
+                document.getElementById('dimensionCount').value = 3;
+                this.generateInputGrid();
+
+                setTimeout(() => {
+                    const inputs = document.querySelectorAll('#initialInputContainer input');
+                    inputs.forEach(inp => {
+                        const r = parseInt(inp.dataset.r);
+                        const c = parseInt(inp.dataset.c);
+                        if (example[r] && example[r][c] !== undefined) {
+                            inp.value = example[r][c];
+                        }
+                    });
+                }, 100);
+            },
+
+            loadExample3: function () {
+                const example = [
+                    [1, 0, 2, 1],
+                    [2, 1, 3, 0],
+                    [3, 1, 5, 1],
+                    [1, 1, 1, -1]
+                ];
+
+                document.getElementById('vectorsCount').value = 4;
+                document.getElementById('dimensionCount').value = 4;
+                this.generateInputGrid();
+
+                setTimeout(() => {
+                    const inputs = document.querySelectorAll('#initialInputContainer input');
+                    inputs.forEach(inp => {
+                        const r = parseInt(inp.dataset.r);
+                        const c = parseInt(inp.dataset.c);
+                        if (example[r] && example[r][c] !== undefined) {
+                            inp.value = example[r][c];
+                        }
+                    });
+                }, 100);
+            },
+
+            reset: function () {
+                document.getElementById('workflowContainer').style.display = 'none';
+                document.getElementById('inputPanel').style.display = 'block';
+                document.getElementById('historyList').innerHTML = '';
+                this.mainSolver = null;
+                this.currentStepIndex = 0;
+            },
+
+            startSolver: function () {
+                const vectors = parseInt(document.getElementById('vectorsCount').value);
+                const dimension = parseInt(document.getElementById('dimensionCount').value);
+
+                let rawData = [];
+                for (let i = 0; i < vectors; i++) rawData.push(new Array(dimension));
+
+                const inputs = document.querySelectorAll('#initialInputContainer input');
+                inputs.forEach(inp => {
+                    rawData[inp.dataset.r][inp.dataset.c] = inp.value || "0";
+                });
+
+                try {
+                    this.mainSolver = new VectorSpanSolver(vectors, dimension, rawData);
+                    this.mainSolver.calculate();
+
+                    document.getElementById('inputPanel').style.display = 'none';
+                    document.getElementById('workflowContainer').style.display = 'grid';
+
+                    this.currentStepIndex = 0;
+                    this.renderHistory();
+                    this.updateButtons();
+
+                } catch (e) {
+                    alert("Ошибка: " + e.message);
+                }
+            },
+
+            renderHistory: function () {
+                const list = document.getElementById('historyList');
+                list.innerHTML = '';
+
+                for (let i = 0; i <= this.currentStepIndex; i++) {
+                    const step = this.mainSolver.steps[i];
+                    const div = document.createElement('div');
+                    div.className = `step-card ${i === this.currentStepIndex ? 'active' : ''}`;
+
+                    let content = `
+                        <div class="step-title">
+                            <span>Шаг ${i}</span> 
+                            <span>${step.title}</span>
+                        </div>
+                        <div class="step-desc">${step.desc}</div>
+                    `;
+
+                    if (step.latex) {
+                        content += `<div class="formula-box">$$${step.latex}$$</div>`;
+                    }
+
+                    content += `
+                        <div style="display:flex; justify-content:center; margin-top: 1rem;">
+                            ${this.createMatrixHTML(step.matrix.length, this.mainSolver.dimension, step.matrix, false, i === 0)}
+                        </div>
+                    `;
+
+                    if (step.isFinal) {
+                        content += `
+                            <div class="result-box">
+                                <h3>📏 Размерность линейной оболочки (Ранг системы векторов)</h3>
+                                <div class="result-value">${this.mainSolver.rank}</div>
+                                <p><strong>Интерпретация:</strong> Линейная оболочка данных векторов имеет размерность ${this.mainSolver.rank}.</p>
+                                <p>Это означает, что среди ${this.mainSolver.vectorsCount} векторов только ${this.mainSolver.rank} линейно независимых.</p>
+                            </div>
+                        `;
+
+                        if (this.mainSolver.basisVectors.length > 0) {
+                            content += `<div class="basis-box">
+                                <div class="basis-title">📐 Базис линейной оболочки</div>
+                                <p>Базисные векторы (ненулевые строки ступенчатой матрицы):</p>
+                            `;
+
+                            if (step.basisLatex) {
+                                content += `<div style="text-align: center; margin: 1rem 0;">$$${step.basisLatex}$$</div>`;
+                            }
+
+                            content += `
+                                <div class="info-box">
+                                    <strong>Свойство базиса:</strong><br>
+                                    Любой вектор из линейной оболочки $L$ 
+                                    может быть представлен как линейная комбинация базисных векторов.
+                                </div>
+                            </div>`;
+                        }
+
+                        // SLAU section
+                        content += `<div class="slau-box">
+                            <div class="slau-title">📋 Система линейных алгебраических уравнений (СЛАУ)</div>
+                            <p style="margin-bottom: 1rem;"><strong>Задает подпространство L в явном виде:</strong></p>
+                            <p style="font-size: 0.9em; color: var(--text-light);">
+                                Мы ищем коэффициенты $c_1, \dots, c_n$ для уравнений вида $c_1 x_1 + \dots + c_n x_n = 0$.
+                                Эти коэффициенты образуют ФСР однородной системы, где строками матрицы являются наши базисные векторы.
+                            </p>
+                        `;
+
+                        if (step.slauLatex) {
+                            content += `<div style="margin: 1.5rem 0; padding: 1rem; background: white; border-radius: 8px;">$$${step.slauLatex}$$</div>`;
+                        } else {
+                            content += `<div style="color: red;">⚠️ Ошибка: SLAU не сгенерирована</div>`;
+                        }
+
+                        content += `</div>`;
+                    }
+
+                    div.innerHTML = content;
+                    list.appendChild(div);
+                }
+
+                setTimeout(() => this.renderAllMath(), 100);
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            },
+
+            showNextStep: function () {
+                if (this.currentStepIndex < this.mainSolver.steps.length - 1) {
+                    this.currentStepIndex++;
+                    this.renderHistory();
+                    this.updateButtons();
+                }
+            },
+
+            showAllSteps: function () {
+                this.currentStepIndex = this.mainSolver.steps.length - 1;
+                this.renderHistory();
+                this.updateButtons();
+            },
+
+            updateButtons: function () {
+                const isFinished = this.currentStepIndex >= this.mainSolver.steps.length - 1;
+                document.getElementById('btnNext').disabled = isFinished;
+                document.getElementById('btnAll').disabled = isFinished;
+                document.getElementById('btnNext').innerText = isFinished ? "✅ Решение завершено" : "Показать следующий шаг";
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+
+</html>
